@@ -3,7 +3,8 @@
 A make.fun entry for "u-hamsyh-funniest-one-line-review-of-being-human-wins-8e61f20b".
 
 Deterministic and standard-library only: validates the entry text,
-runs a small self-check on its specifics, and writes it to
+runs a strengthened self-check on its specifics (exact length, required
+details in order, no tabs, terminal star rating), and writes it to
 ``/output/entry.txt`` (falling back to ``./output/entry.txt`` when
 ``/output`` is not writable, e.g. on a local run).
 """
@@ -16,14 +17,16 @@ ENTRY = 'Great graphics, terrible battery: needs eight hours in bed, leaks from 
 OUTPUT_PATH = Path("/output/entry.txt")
 MIN_LENGTH = 1
 MAX_LENGTH = 180
+EXPECTED_LENGTH = 136
 REQUIRED = ['Great graphics', 'eight hours in bed', '★★☆☆☆']
 
 
 def validate(text):
+    """Reject anything that is not one clean, single-spaced line."""
     if not isinstance(text, str):
         raise TypeError("entry must be a string")
-    if "\n" in text or "\r" in text:
-        raise ValueError("entry must be a single line")
+    if "\n" in text or "\r" in text or "\t" in text:
+        raise ValueError("entry must be a single line without tabs")
     if text != text.strip():
         raise ValueError("entry must not have leading/trailing whitespace")
     if "  " in text:
@@ -36,9 +39,14 @@ def validate(text):
 
 
 def self_check(text):
+    """Pin the exact final text so an accidental edit fails loudly."""
     validate(text)
-    for detail in REQUIRED:
-        assert detail in text, f"missing specific detail: {detail}"
+    assert len(text) == EXPECTED_LENGTH, f"expected {EXPECTED_LENGTH} chars"
+    positions = [text.index(detail) for detail in REQUIRED]
+    assert positions == sorted(positions), "required details out of order"
+    assert text.endswith("★★☆☆☆"), "entry must end with the star rating"
+    assert len(text.split()) >= 10, "entry looks truncated"
+    assert text.count("★") == 2 and text.count("☆") == 3, "rating must be 2/5"
 
 
 def main():
